@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?><rss version="2.0" xmlns:content="http://purl.org/rss/1.0/modules/content/"><channel><title>Dan7h3x's Void - Coding</title><link>https://dan7h3x.github.io/coding/index.html</link><description>Useful materials in my mind</description><item><title>Fibonacci, the algorithms</title><link>https://dan7h3x.github.io/coding/Fibonacci_Algorithms.html</link><guid isPermaLink="false">20261221182644</guid><pubDate>Mon, 21 Dec 2026 00:00:00 +0000</pubDate><category>coding</category><description>First the Naive Recursion :</description><content:encoded><![CDATA[<h3 id="for-analysis-check-20261221182643fibonacci-the-ultimate-coding-challenge">For analysis check <a class="wikilink" href="https://dan7h3x.github.io/notes/Fibonacci,-the-ultimate-coding-challenge.html" title="The survey of knowing the relation and patterns generated form Fibonacci sequence is always a mesmerizing task for programmers.">Fibonacci, the ultimate coding challenge</a> .<a class="anchor" href="#for-analysis-check-20261221182643fibonacci-the-ultimate-coding-challenge" aria-label="Link to this section">#</a></h3>
+<p>First the <code>Naive Recursion</code>:</p>
+<div class="codeblock"><div class="codebar"><span class="lang">python</span><span class="btns"><button type="button" class="wrap-btn" aria-pressed="false" title="Toggle line wrapping">Wrap</button><button type="button" class="copy" aria-label="Copy code">Copy</button></span></div><pre><code class="language-python"><span class="t-k">def</span> <span class="t-f">fib</span>(n):
+    <span class="t-k">if</span> n &lt;= <span class="t-n">1</span>:
+        <span class="t-k">return</span> n
+    <span class="t-k">return</span> <span class="t-f">fib</span>(n-<span class="t-n">1</span>) + <span class="t-f">fib</span>(n - <span class="t-n">2</span>)</code></pre></div>
+<p>Second the <code>Memoized Recursion</code>:</p>
+<div class="codeblock"><div class="codebar"><span class="lang">python</span><span class="btns"><button type="button" class="wrap-btn" aria-pressed="false" title="Toggle line wrapping">Wrap</button><button type="button" class="copy" aria-label="Copy code">Copy</button></span></div><pre><code class="language-python"><span class="t-k">def</span> <span class="t-f">fib_memoized</span>(n, memo={}):
+    <span class="t-k">if</span> n &lt;= <span class="t-n">1</span>:
+        <span class="t-k">return</span> n
+    <span class="t-k">if</span> n <span class="t-k">in</span> memo:
+        <span class="t-k">return</span> memo[n]
+    memo[n] = <span class="t-f">fib_memoized</span>(n - <span class="t-n">1</span>, memo) + <span class="t-f">fib_memoized</span>(n - <span class="t-n">2</span>, memo)
+    <span class="t-k">return</span> memo[n]</code></pre></div>]]></content:encoded></item></channel></rss>

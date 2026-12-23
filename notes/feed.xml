@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?><rss version="2.0" xmlns:content="http://purl.org/rss/1.0/modules/content/"><channel><title>Dan7h3x's Void - Notes</title><link>https://dan7h3x.github.io/notes/index.html</link><description>Useful materials in my mind</description><item><title>Fibonacci, the ultimate coding challenge</title><link>https://dan7h3x.github.io/notes/Fibonacci,-the-ultimate-coding-challenge.html</link><guid isPermaLink="false">20261221182643</guid><pubDate>Mon, 21 Dec 2026 00:00:00 +0000</pubDate><category>notes</category><description>The survey of knowing the relation and patterns generated form Fibonacci sequence is always a mesmerizing task for programmers.</description><content:encoded><![CDATA[<p>The survey of knowing the relation and patterns generated form <code>Fibonacci</code> sequence
+is always a mesmerizing task for programmers.</p>
+<div class="admonition note"><p class="admonition-title">Note</p><p>For code snippets, please checkout <a class="wikilink" href="https://dan7h3x.github.io/coding/Fibonacci_Algorithms.html" title="First the Naive Recursion :">Fibonacci, the algorithms</a>.</p></div>
+<p>Given the index
+<span class="math inline">n \ge 0</span>, the algorithm returns the <span class="math inline">n</span>-th Fibonacci number <span class="math inline">F(n)</span>, defined by</p>
+<div class="math display">F(0) = 0, \qquad F(1) = 1, \qquad F(n) = F(n-1) + F(n-2) \quad (n \ge 2).</div>
+<p>The naive recurrence computes each <span class="math inline">F(k)</span> in turn, requiring <span class="math inline">\mathcal{O}(n)</span> additions.</p>
+<blockquote><p>How much <strong>Time</strong> <span class="math inline">T(n)</span> and <strong>Space</strong> <span class="math inline">S(n)</span> is required?</p></blockquote>
+<p>Let analyze this by</p>
+<div class="math display">T(n) = T(n-1)+T(n-2)+\mathcal{O}(1)</div>
+<p>Using the <a href="https://artofproblemsolving.com/wiki/index.php/Binet%27s_Formula?srsltid=AY6E962RSpl0lAvg5gX_ixB63qhUCLzNz4h7Ki9YJbI3Y0R8LgWU2LN3" class="ext" rel="noopener" target="_blank">Binet's Formula</a> we have <span class="math inline">F(n)\approx\frac{\phi^n}{\sqrt{5}}</span> with <span class="math inline">\phi=\frac{1+\sqrt{5}}{2}</span>. So its clear, <span class="math inline">T(n)=\mathcal{\Theta}(\phi^n) = \mathcal{O}(2^n)</span>.</p>
+<p>Since the recursion tree has maximum depth <span class="math inline">n</span>, hence <span class="math inline">S(n)=\mathcal{O}(n)</span>.</p>
+<blockquote><p>Its easy for lower than <span class="math inline">n=10^5</span> but what about <strong><em>large numbers</em></strong> ?</p></blockquote>
+<p>Lets add memorization to the <code>Fibonacci</code>. Each distinct subproblem
+<span class="math inline">k\in\{0,1,\ldots,n\}</span> is computed <strong>exactly once</strong>.</p>]]></content:encoded></item></channel></rss>
