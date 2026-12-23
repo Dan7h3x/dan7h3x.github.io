@@ -10,8 +10,9 @@
         <span class="t-k">return</span> n
     <span class="t-k">if</span> n <span class="t-k">in</span> memo:
         <span class="t-k">return</span> memo[n]
-    memo[n] = <span class="t-f">fib_memoized</span>(n - <span class="t-n">1</span>, memo) + <span class="t-f">fib_memoized</span>(n - <span class="t-n">2</span>, memo)
-    <span class="t-k">return</span> memo[n]</code></pre></div>]]></content:encoded></item><item><title>Fibonacci, the ultimate coding challenge</title><link>https://dan7h3x.github.io/notes/Fibonacci,-the-ultimate-coding-challenge.html</link><guid isPermaLink="false">20261221182643</guid><pubDate>Mon, 21 Dec 2026 00:00:00 +0000</pubDate><category>notes</category><description>The survey of knowing the relation and patterns generated form Fibonacci sequence is always a mesmerizing task for programmers.</description><content:encoded><![CDATA[<p>The survey of knowing the relation and patterns generated form <code>Fibonacci</code> sequence
+    <span class="t-k">else</span>:
+        memo[n] = <span class="t-f">fib_memoized</span>(n - <span class="t-n">1</span>, memo) + <span class="t-f">fib_memoized</span>(n - <span class="t-n">2</span>, memo)
+        <span class="t-k">return</span> memo[n]</code></pre></div>]]></content:encoded></item><item><title>Fibonacci, the ultimate coding challenge</title><link>https://dan7h3x.github.io/notes/Fibonacci,-the-ultimate-coding-challenge.html</link><guid isPermaLink="false">20261221182643</guid><pubDate>Mon, 21 Dec 2026 00:00:00 +0000</pubDate><category>notes</category><description>The survey of knowing the relation and patterns generated form Fibonacci sequence is always a mesmerizing task for programmers.</description><content:encoded><![CDATA[<p>The survey of knowing the relation and patterns generated form <code>Fibonacci</code> sequence
 is always a mesmerizing task for programmers.</p>
 <div class="admonition note"><p class="admonition-title">Note</p><p>For code snippets, please checkout <a class="wikilink" href="https://dan7h3x.github.io/coding/Fibonacci_Algorithms.html" title="First the Naive Recursion :">Fibonacci, the algorithms</a>.</p></div>
 <p>Given the index
@@ -25,4 +26,5 @@ is always a mesmerizing task for programmers.</p>
 <p>Since the recursion tree has maximum depth <span class="math inline">n</span>, hence <span class="math inline">S(n)=\mathcal{O}(n)</span>.</p>
 <blockquote><p>Its easy for lower than <span class="math inline">n=10^5</span> but what about <strong><em>large numbers</em></strong> ?</p></blockquote>
 <p>Lets add memorization to the <code>Fibonacci</code>. Each distinct subproblem
-<span class="math inline">k\in\{0,1,\ldots,n\}</span> is computed <strong>exactly once</strong>.</p>]]></content:encoded></item></channel></rss>
+<span class="math inline">k\in\{0,1,\ldots,n\}</span> is computed <strong>exactly once</strong>.</p>
+<p>I love Fibonacci, its in nature,<span class="wikilink broken" title="Not found">Math in Nature</span></p>]]></content:encoded></item></channel></rss>

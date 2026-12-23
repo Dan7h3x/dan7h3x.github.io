@@ -61,8 +61,9 @@
         <span class="t-k">return</span> n
     <span class="t-k">if</span> n <span class="t-k">in</span> memo:
         <span class="t-k">return</span> memo[n]
-    memo[n] = <span class="t-f">fib_memoized</span>(n - <span class="t-n">1</span>, memo) + <span class="t-f">fib_memoized</span>(n - <span class="t-n">2</span>, memo)
-    <span class="t-k">return</span> memo[n]</code></pre></div>
+    <span class="t-k">else</span>:
+        memo[n] = <span class="t-f">fib_memoized</span>(n - <span class="t-n">1</span>, memo) + <span class="t-f">fib_memoized</span>(n - <span class="t-n">2</span>, memo)
+        <span class="t-k">return</span> memo[n]</code></pre></div>
 </div><aside class="post-aside"><h4>Links to</h4><ul><li><a href="../notes/Fibonacci,-the-ultimate-coding-challenge.html">Fibonacci, the ultimate coding challenge</a></li></ul>
 <h4>Linked from</h4><ul><li><a href="../notes/Fibonacci,-the-ultimate-coding-challenge.html">Fibonacci, the ultimate coding challenge</a></li></ul></aside></div>
 <section class="related"><h3>You might also like</h3><ul><li><a href="../notes/Fibonacci,-the-ultimate-coding-challenge.html">Fibonacci, the ultimate coding challenge</a></li></ul></section>
@@ -83,8 +84,7 @@
 <div id="toast" role="status" aria-live="polite" hidden></div>
 <button id="to-top" type="button" hidden aria-label="Back to top">↑ Top</button>
 <script>window.ROOT="../";window.MACROS={"\\R": "\\mathbb{R}", "\\N": "\\mathbb{N}", "\\Z": "\\mathbb{Z}", "\\E": "\\mathbb{E}"};</script>
-<script src="../assets/search-index.js?v=93f341d0" defer></script>
+<script src="../assets/search-index.js?v=364ddca0" defer></script>
 <script src="../assets/app.bfb9d804.js" defer></script>
-<script>(function(){var v;setInterval(function(){fetch('../assets/build.txt',{cache:'no-store'}).then(function(r){return r.text()}).then(function(x){if(v&&v!==x)location.reload();v=x}).catch(function(){})},1000)})()</script>
 </body>
 </html>

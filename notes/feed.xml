@@ -12,4 +12,5 @@ is always a mesmerizing task for programmers.</p>
 <p>Since the recursion tree has maximum depth <span class="math inline">n</span>, hence <span class="math inline">S(n)=\mathcal{O}(n)</span>.</p>
 <blockquote><p>Its easy for lower than <span class="math inline">n=10^5</span> but what about <strong><em>large numbers</em></strong> ?</p></blockquote>
 <p>Lets add memorization to the <code>Fibonacci</code>. Each distinct subproblem
-<span class="math inline">k\in\{0,1,\ldots,n\}</span> is computed <strong>exactly once</strong>.</p>]]></content:encoded></item></channel></rss>
+<span class="math inline">k\in\{0,1,\ldots,n\}</span> is computed <strong>exactly once</strong>.</p>
+<p>I love Fibonacci, its in nature,<span class="wikilink broken" title="Not found">Math in Nature</span></p>]]></content:encoded></item></channel></rss>
