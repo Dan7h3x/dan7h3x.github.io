@@ -349,7 +349,7 @@
     var ctx = canvas.getContext('2d'), dpr = Math.min(window.devicePixelRatio || 1, 2);
     var W = 0, H = 0, nodes = [], edges = [], hover = null, drag = null, panning = null, moved = false;
     var alpha = 1, t = 0, raf = 0, col = {}, view = { k: 1, x: 0, y: 0 }, query = '';
-    var ftag = window.__ftag || null;
+    var ftag = window.__ftag || null, showTags = true;
     var wrap = canvas.parentNode, tip = null;
 
     /* ---- choose notes ------------------------------------------------- */
@@ -366,9 +366,19 @@
       });
       src = ids.slice(0, 18).map(function (id) { return G.nodes.filter(function (n) { return n.id === id; })[0]; }).filter(Boolean);
     }
+    // one mind per category: its own posts, plus faded "ghosts" of linked posts elsewhere
+    if (o.cat) {
+      var own = {}, near = {};
+      src.forEach(function (n) { if (n.cat === o.cat) own[n.id] = true; });
+      if (!mini) G.links.forEach(function (l) {
+        if (own[l[0]]) near[l[1]] = true;
+        if (own[l[1]]) near[l[0]] = true;
+      });
+      src = src.filter(function (n) { return own[n.id] || near[n.id]; });
+    }
     var byId = {};
     src.forEach(function (n) {
-      var d = { k: 'n', id: n.id, label: n.title, url: n.url, tags: n.tags, date: n.date, x: 0, y: 0, vx: 0, vy: 0, deg: 0, seed: hash(n.id), center: n.id === o.center };
+      var d = { ghost: !!o.cat && n.cat !== o.cat, k: 'n', cat: n.cat, id: n.id, label: n.title, url: n.url, tags: n.tags, date: n.date, x: 0, y: 0, vx: 0, vy: 0, deg: 0, seed: hash(n.id), center: n.id === o.center };
       byId[n.id] = d; nodes.push(d);
     });
     var tagCount = {}, tagNode = {};
@@ -381,7 +391,7 @@
     });
     G.links.forEach(function (l) {
       var a = byId[l[0]], b = byId[l[1]];
-      if (a && b) { edges.push({ a: a, b: b, k: 'l', bend: (hash(l[0] + l[1]) - .5) * 50, ph: hash(l[1] + l[0]) }); a.deg++; b.deg++; }
+      if (a && b) { edges.push({ a: a, b: b, k: 'l', bend: 34, ph: hash(l[1] + l[0]) }); a.deg++; b.deg++; }
     });
     src.forEach(function (n) {
       n.tags.forEach(function (x) {
@@ -391,12 +401,13 @@
     nodes.forEach(function (n) { n.r = n.k === 'n' ? (mini ? 3 : 4.5) + Math.min(n.deg, 6) * (mini ? .5 : 1.1) : (mini ? 1.5 : 3); });
 
     if (!nodes.length) {
-      canvas.insertAdjacentHTML('afterend', '<p class="empty">No notes yet. Add Markdown files to content/notes/.</p>');
+      canvas.insertAdjacentHTML('afterend', '<p class="empty">Nothing to map yet.</p>');
       canvas.style.display = 'none'; return;
     }
 
     /* ---- helpers ------------------------------------------------------ */
     function off(n) {
+      if ((mini || !showTags) && n.k === 't') return true;
       if (ftag && (n.k === 'n' ? n.tags.indexOf(ftag) < 0 : n.tag !== ftag)) return true;
       if (query && (n.k === 'n' ? n.label.toLowerCase().indexOf(query) < 0 : ('#' + n.tag).indexOf(query) < 0)) return true;
       return false;
@@ -427,7 +438,7 @@
 
     /* ---- simulation --------------------------------------------------- */
     function step() {
-      var n = nodes.length, cx = W / 2, cy = H / 2, rx = W * .46, ry = H * .45, k = Math.max(500, (W * H) / (n + 4) * .9);
+      var n = nodes.length, cx = W / 2, cy = H * .46, rx = Math.min(W * .4, H * .5), ry = Math.min(H * .28, W * .28), k = Math.max(500, (W * H) / (n + 4) * .9);
       for (var i = 0; i < n; i++) {
         var a = nodes[i];
         for (var j = i + 1; j < n; j++) {
@@ -459,23 +470,78 @@
       if (u === undefined) return [cx, cy];
       var v = 1 - u; return [v * v * ax + 2 * v * u * cx + u * u * bx, v * v * ay + 2 * v * u * cy + u * u * by];
     }
+    var CAT = { tutorials: '#1c8ca6', notes: '#2f9e7e', coding: '#5b74d6', blog: '#9a6fc4', projects: '#b07d45' };
+    var labels = [];
+    function label(n, a) {
+      ctx.font = (n === hover ? 'bold ' : '') + 12 / Math.sqrt(view.k) + 'px system-ui, sans-serif';
+      var text = n.label.length > 28 && n !== hover ? n.label.slice(0, 27) + '\u2026' : n.label;
+      var w = ctx.measureText(text).width, h = 14 / Math.sqrt(view.k), x = n.x - w / 2, y = n.y + n.r + 4;
+      var clash = labels.some(function (b) { return x < b[0] + b[2] && x + w > b[0] && y < b[1] + b[3] && y + h > b[1]; });
+      if (clash && n !== hover && !n.center) return;
+      labels.push([x, y, w, h]);
+      ctx.globalAlpha = a; ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+      ctx.lineWidth = 3; ctx.strokeStyle = col.bg; ctx.strokeText(text, n.x, y);
+      ctx.fillStyle = n.k === 't' ? col.muted : col.text; ctx.fillText(text, n.x, y);
+    }
+    /* synapse: a bouton at the end of the axon, a small cleft, then the receiving cell */
+    function synapse(e, firing) {
+      var p = curve(e, .88), q = curve(e, 1), an = Math.atan2(q[1] - p[1], q[0] - p[0]), d = e.b.r + 6;
+      var x = q[0] - Math.cos(an) * d, y = q[1] - Math.sin(an) * d;
+      ctx.fillStyle = col.axon; ctx.beginPath(); ctx.arc(x, y, 3.6, 0, 6.2832); ctx.fill();
+      ctx.strokeStyle = col.axon; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.arc(x, y, 6, an - .9, an + .9); ctx.stroke();
+      if (firing) { ctx.shadowColor = col.axon; ctx.shadowBlur = 14; ctx.beginPath(); ctx.arc(x, y, 4.5, 0, 6.2832); ctx.fill(); ctx.shadowBlur = 0; }
+    }
+    /* side view of a brain, drawn in a 200 x 160 box */
+    var BRAIN = window.Path2D && [
+      'M38 108C18 106 6 90 12 74C6 58 18 40 36 40C40 22 64 12 84 20C98 6 128 8 140 22C160 16 182 32 180 50C196 60 196 86 180 94C182 110 164 122 148 116C138 128 116 126 108 116C92 124 70 122 64 110C56 116 42 116 38 108Z',
+      'M148 116C172 112 184 122 172 134C160 146 136 142 130 128',
+      'M112 118C116 134 118 146 128 156M128 126C130 138 134 146 142 154',
+      'M36 40C52 42 56 56 46 64M84 20C82 36 96 40 108 34M140 22C132 34 138 46 154 46M12 74C28 70 36 80 32 90M46 64C60 56 78 64 76 78C74 92 90 96 100 88M108 34C106 52 122 60 138 56C152 52 166 62 160 76M100 88C116 82 130 88 130 100M180 94C166 96 156 90 158 82M64 110C62 98 50 94 44 98',
+      'M140 130C150 134 162 134 170 128M138 136C148 141 158 141 166 136'
+    ].map(function (d) { return new Path2D(d); });
     function brain() {
-      var cx = W / 2, cy = H / 2, rx = W * .44, ry = H * .42;
-      ctx.save(); ctx.globalAlpha = .22; ctx.strokeStyle = col.soma; ctx.lineWidth = 1.2; ctx.setLineDash([]);
-      [-1, 1].forEach(function (s) { ctx.beginPath(); ctx.ellipse(cx + s * rx * .36, cy - ry * .04, rx * .66, ry * .92, 0, 0, 6.2832); ctx.stroke(); });
-      ctx.beginPath(); ctx.ellipse(cx, cy + ry * .93, rx * .26, ry * .12, 0, 0, 6.2832); ctx.stroke();
-      ctx.globalAlpha = .12;
-      for (var i = 0; i < 9; i++) {
-        var y = cy - ry * .7 + i * ry * .17;
-        [-1, 1].forEach(function (s) {
-          ctx.beginPath();
-          for (var x = 0; x <= 1; x += .05) { var px = cx + s * (rx * .08 + x * rx * .7), py = y + Math.sin(x * 9 + i * 1.7) * ry * .035; x ? ctx.lineTo(px, py) : ctx.moveTo(px, py); }
-          ctx.stroke();
-        });
-      }
+      if (!BRAIN) return;
+      var k = Math.min(W / 196, H / 164);
+      ctx.save(); ctx.translate(W / 2 - 96 * k, H / 2 - 82 * k); ctx.scale(k, k);
+      ctx.fillStyle = col.soma; ctx.globalAlpha = .07; ctx.fill(BRAIN[0]);
+      ctx.strokeStyle = col.soma; ctx.lineCap = 'round';
+      BRAIN.forEach(function (path, i) { ctx.globalAlpha = i === 3 || i === 4 ? .2 : .42; ctx.lineWidth = (i === 3 || i === 4 ? 1.4 : 2.2) / k; ctx.stroke(path); });
       ctx.restore();
     }
+    /* neuron: branching dendrites around a slightly irregular soma */
+    function neuron(n, r, tone, a) {
+      ctx.strokeStyle = tone; ctx.fillStyle = tone; ctx.lineCap = 'round'; ctx.globalAlpha = a * .75;
+      for (var i = 0; i < 6; i++) {
+        var an = n.seed * 6.28 + i * 1.047 + (hash(n.id + 'a' + i) - .5) * .6, len = r * (1.5 + hash(n.id + 'l' + i));
+        var mx = n.x + Math.cos(an) * (r + len * .55), my = n.y + Math.sin(an) * (r + len * .55);
+        ctx.lineWidth = Math.max(1, r * .28); ctx.beginPath(); ctx.moveTo(n.x, n.y);
+        ctx.quadraticCurveTo(n.x + Math.cos(an + .35) * r * 1.4, n.y + Math.sin(an + .35) * r * 1.4, mx, my); ctx.stroke();
+        ctx.lineWidth = .9;
+        [-.55, .5].forEach(function (f) {
+          var tx = mx + Math.cos(an + f) * len * .55, ty = my + Math.sin(an + f) * len * .55;
+          ctx.beginPath(); ctx.moveTo(mx, my); ctx.lineTo(tx, ty); ctx.stroke();
+        });
+      }
+      ctx.globalAlpha = a; ctx.beginPath();
+      for (var j = 0; j <= 8; j++) {
+        var t0 = j / 8 * 6.2832, rr = r * (1.05 + (hash(n.id + 's' + (j % 8)) - .5) * .5);
+        var x = n.x + Math.cos(t0) * rr, y = n.y + Math.sin(t0) * rr;
+        if (j) ctx.quadraticCurveTo(n.x + Math.cos(t0 - .39) * r * 1.3, n.y + Math.sin(t0 - .39) * r * 1.3, x, y); else ctx.moveTo(x, y);
+      }
+      ctx.fill();
+      ctx.fillStyle = col.bg; ctx.beginPath(); ctx.arc(n.x, n.y, r * .42, 0, 6.2832); ctx.fill();
+      ctx.fillStyle = tone; ctx.beginPath(); ctx.arc(n.x + r * .08, n.y - r * .06, r * .16, 0, 6.2832); ctx.fill();
+    }
+    function fit() {
+      var on = nodes.filter(function (n) { return !off(n); });
+      if (!on.length) return;
+      var xs = on.map(function (n) { return n.x; }), ys = on.map(function (n) { return n.y; });
+      var x0 = Math.min.apply(null, xs), x1 = Math.max.apply(null, xs), y0 = Math.min.apply(null, ys), y1 = Math.max.apply(null, ys);
+      var k = Math.max(.5, Math.min(2.5, (W - 100) / (x1 - x0 || 1), (H - 100) / (y1 - y0 || 1)));
+      view = { k: k, x: W / 2 - (x0 + x1) / 2 * k, y: H / 2 - (y0 + y1) / 2 * k };
+    }
     function draw() {
+      labels = [];
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, W, H);
       ctx.setTransform(dpr * view.k, 0, 0, dpr * view.k, dpr * view.x, dpr * view.y);
       brain();
@@ -483,11 +549,20 @@
       var hot = {};
       if (hover) { hot[hover.label] = 1; edges.forEach(function (e) { if (e.a === hover) hot[e.b.label] = 1; if (e.b === hover) hot[e.a.label] = 1; }); }
       edges.forEach(function (e) {
+        if ((mini || !showTags) && e.k === 't') return;
         var on = hover && (e.a === hover || e.b === hover), c = curve(e), fo = off(e.a) || off(e.b);
         ctx.beginPath(); ctx.moveTo(e.a.x, e.a.y); ctx.quadraticCurveTo(c[0], c[1], e.b.x, e.b.y);
         if (e.k === 'l') { ctx.setLineDash([]); ctx.strokeStyle = col.axon; ctx.lineWidth = on ? 2.4 : 1.4; ctx.globalAlpha = fo ? .06 : (hover && !on ? .15 : .75); }
         else { ctx.setLineDash([3, 4]); ctx.strokeStyle = col.muted; ctx.lineWidth = 1; ctx.globalAlpha = fo ? .03 : (hover && !on ? .07 : .35); }
         ctx.stroke(); ctx.setLineDash([]);
+        if (e.k === 'l' && !mini) {
+          ctx.lineWidth = on ? 6 : 4.5; ctx.lineCap = 'round';
+          for (var u = .22; u < .72; u += .14) {
+            var m0 = curve(e, u), m1 = curve(e, u + .07);
+            ctx.beginPath(); ctx.moveTo(m0[0], m0[1]); ctx.lineTo(m1[0], m1[1]); ctx.stroke();
+          }
+          synapse(e, animate && !fo && (t * .22 + e.ph) % 1 > .88);
+        }
         if (animate && !fo && (e.k === 'l' || on)) {
           var p = curve(e, (t * (e.k === 'l' ? .22 : .12) + e.ph) % 1);
           ctx.globalAlpha = 1; ctx.fillStyle = e.k === 'l' ? col.axon : col.soma; ctx.shadowColor = ctx.fillStyle; ctx.shadowBlur = 8;
@@ -495,27 +570,20 @@
         }
       });
       nodes.forEach(function (n) {
+        if ((mini || !showTags) && n.k === 't') return;
         var dim = (hover && !hot[n.label]) || off(n), a = dim ? .25 : 1;
         if (n.k === 'n') {
-          var pulse = animate ? Math.sin(t * 2 + n.seed * 9) * .5 + .5 : 0, r = n.r + (n === hover ? 2 : 0);
-          ctx.strokeStyle = col.soma; ctx.lineWidth = 1;
-          for (var i = 0; i < 7; i++) {
-            var an = n.seed * 6.28 + i * 6.2832 / 7, l = r * (1.5 + hash(n.id + i) * 1.2);
-            ctx.globalAlpha = dim ? .25 : .55; ctx.beginPath();
-            ctx.moveTo(n.x + Math.cos(an) * r, n.y + Math.sin(an) * r); ctx.lineTo(n.x + Math.cos(an) * (r + l), n.y + Math.sin(an) * (r + l)); ctx.stroke();
-          }
-          ctx.globalAlpha = a; ctx.shadowColor = col.soma; ctx.shadowBlur = 6 + pulse * 10; ctx.fillStyle = col.soma;
-          ctx.beginPath(); ctx.arc(n.x, n.y, r, 0, 6.2832); ctx.fill(); ctx.shadowBlur = 0;
-          ctx.fillStyle = col.bg; ctx.beginPath(); ctx.arc(n.x, n.y, r * .38, 0, 6.2832); ctx.fill();
+          var pulse = animate ? Math.sin(t * 2 + n.seed * 9) * .5 + .5 : 0, r = (n.r + (n === hover ? 2 : 0)) * (mini ? 1 : 1.35);
+          var tone = CAT[n.cat] || col.soma;
+          ctx.shadowColor = tone; ctx.shadowBlur = 4 + pulse * 8;
+          neuron(n, n.ghost ? r * .7 : r, tone, n.ghost ? a * .4 : a); ctx.shadowBlur = 0;
           if (n.center) { ctx.strokeStyle = col.text; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(n.x, n.y, r + 3, 0, 6.2832); ctx.stroke(); }
         } else {
           ctx.globalAlpha = a; ctx.fillStyle = col.muted; ctx.beginPath();
           ctx.moveTo(n.x, n.y - n.r - 1); ctx.lineTo(n.x + n.r + 1, n.y); ctx.lineTo(n.x, n.y + n.r + 1); ctx.lineTo(n.x - n.r - 1, n.y); ctx.closePath(); ctx.fill();
         }
-        if (!mini && (n === hover || (nodes.length <= 30 && !dim) || n.center || (query && !dim))) {
-          ctx.globalAlpha = a; ctx.font = (n === hover ? 'bold ' : '') + (n.k === 't' ? '11px' : '12px') + ' monospace';
-          ctx.fillStyle = n.k === 't' ? col.muted : col.text; ctx.textAlign = 'center';
-          ctx.fillText(n.label.length > 26 && n !== hover ? n.label.slice(0, 25) + '\u2026' : n.label, n.x, n.y + n.r + 15);
+        if (!mini && (n === hover || ((nodes.length <= 30 || n.deg >= 3 || view.k >= 1.6) && !dim) || n.center || (query && !dim))) {
+          if (!n.ghost || n === hover) label(n, a);
         }
       });
       ctx.globalAlpha = 1;
@@ -548,7 +616,7 @@
     canvas.addEventListener('pointerleave', function () { hover = null; showTip(null); });
     canvas.addEventListener('pointerdown', function (e) {
       var p = pos(e), n = pick(p[0], p[1]); moved = false;
-      if (mini || e.pointerType !== 'mouse') return;
+      if (mini) return;
       if (n) drag = n; else if (full) panning = { px: p[0], py: p[1], vx: view.x, vy: view.y };
       canvas.setPointerCapture(e.pointerId);
     });
@@ -560,6 +628,22 @@
       else if (!n && mini && !moved && canvas.dataset.href) location.href = canvas.dataset.href;
     });
     if (full) {
+      canvas.style.touchAction = 'none';
+      var touches = new Map(), gap = 0;
+      canvas.addEventListener('pointerdown', function (e) { touches.set(e.pointerId, pos(e)); });
+      canvas.addEventListener('pointermove', function (e) {
+        if (!touches.has(e.pointerId)) return;
+        touches.set(e.pointerId, pos(e));
+        if (touches.size !== 2) return;
+        var t2 = Array.from(touches.values()), d = Math.hypot(t2[0][0] - t2[1][0], t2[0][1] - t2[1][1]);
+        drag = null; panning = null; moved = true;
+        if (gap) zoomAt((t2[0][0] + t2[1][0]) / 2, (t2[0][1] + t2[1][1]) / 2, d / gap);
+        gap = d;
+      });
+      ['pointerup', 'pointercancel'].forEach(function (ev) {
+        canvas.addEventListener(ev, function (e) { touches.delete(e.pointerId); gap = 0; });
+      });
+      canvas.addEventListener('pointercancel', function () { drag = null; panning = null; });
       canvas.addEventListener('wheel', function (e) {
         if (!(e.ctrlKey || e.metaKey || document.fullscreenElement)) return;
         e.preventDefault(); var p = pos(e); zoomAt(p[0], p[1], e.deltaY < 0 ? 1.15 : 1 / 1.15);
@@ -577,6 +661,8 @@
       mkbtn('\u26f6', 'Fullscreen', function () {
         if (document.fullscreenElement) document.exitFullscreen(); else if (wrap.requestFullscreen) wrap.requestFullscreen();
       });
+      mkbtn('\u25a3', 'Fit to view', fit);
+      mkbtn('#', 'Show or hide tags', function () { showTags = !showTags; hover = null; });
       wrap.appendChild(tools);
       input.addEventListener('input', function () { query = input.value.trim().toLowerCase(); });
       input.addEventListener('keydown', function (e) {
@@ -597,7 +683,7 @@
   };
 
   R.$$('canvas[data-neuro]').forEach(function (c) {
-    R.NeuroMap(c, { mode: c.dataset.neuro, center: c.dataset.center, root: R.ROOT });
+    R.NeuroMap(c, { mode: c.dataset.neuro, center: c.dataset.center, cat: c.dataset.cat, root: R.ROOT });
   });
 })();
 
@@ -628,21 +714,22 @@
   var bar = document.createElement('div');
   bar.className = 'float-tools';
   document.body.appendChild(bar);
+  function ico(d) { return '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="' + d + '"/></svg>'; }
   function button(text, title, fn) {
     var b = document.createElement('button');
-    b.type = 'button'; b.textContent = text; b.title = title; b.setAttribute('aria-label', title);
+    b.type = 'button'; b.innerHTML = text; b.title = title; b.setAttribute('aria-label', title);
     b.onclick = function () { fn(b); };
     bar.appendChild(b);
     return b;
   }
   function focus() { root.toggleAttribute('data-focus'); }
-  function flash(b, text) { var old = b.textContent; b.textContent = text; setTimeout(function () { b.textContent = old; }, 1500); }
-  button('◱', 'Focus mode (f)', focus);
-  button('🔗', 'Copy page link', function (b) {
+  function flash(b, text) { var old = b.innerHTML; b.textContent = text; setTimeout(function () { b.innerHTML = old; }, 1500); }
+  button(ico('M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5'), 'Focus mode (f)', focus);
+  button(ico('M10 14a5 5 0 007 0l3-3a5 5 0 00-7-7l-1 1M14 10a5 5 0 00-7 0l-3 3a5 5 0 007 7l1-1'), 'Copy page link', function (b) {
     if (!navigator.clipboard) return flash(b, '✗');
     navigator.clipboard.writeText(location.href).then(function () { flash(b, '✓'); }, function () { flash(b, '✗'); });
   });
-  var top = button('↑', 'Back to top', function () { window.scrollTo(0, 0); });
+  var top = button(ico('M12 20V5M5 12l7-7 7 7'), 'Back to top', function () { window.scrollTo(0, 0); });
 
   var key = 'pos:' + location.pathname, post = document.querySelector('.post-aside');
   var saved = +get(key, '0');
@@ -665,145 +752,10 @@
   });
 })();
 
-/* Python playground: Pyodide in a web worker, downloaded only on first Run */
+/* keep the current section visible in the swipeable menu on phones */
 (function () {
-  var CDN = 'https://cdn.jsdelivr.net/pyodide/v314.0.3/full/';
-  var WORKER = [
-    'import { loadPyodide } from "' + CDN + 'pyodide.mjs";',
-    'const ready = loadPyodide();',
-    'onmessage = async (e) => {',
-    '  const send = (text) => postMessage({ text });',
-    '  try {',
-    '    const py = await ready;',
-    '    py.setStdout({ batched: send }); py.setStderr({ batched: send });',
-    '    await py.loadPackagesFromImports(e.data);',
-    '    postMessage({ started: true });',
-    '    const globals = py.toPy({ __name__: "__main__" });',
-    '    try { await py.runPythonAsync(e.data, { globals }); } finally { globals.destroy(); }',
-    '  } catch (err) { send(String(err.message || err)); }',
-    '  postMessage({ done: true });',
-    '};'
-  ].join('\n');
-  var worker = null, active = null;
-
-  function el(tag, text, cls) { var n = document.createElement(tag); n.textContent = text || ''; if (cls) n.className = cls; return n; }
-  function finish(note) {
-    if (!active) return;
-    if (note) active.out.textContent += note + '\n';
-    else if (!active.out.textContent) active.out.textContent = '(finished, no output)';
-    active.run.disabled = false; active.stop.hidden = true; active.status.textContent = '';
-    active = null;
-  }
-  function kill(note) { if (worker) worker.terminate(); worker = null; finish(note); }
-  function start(ui) {
-    if (active) kill('Stopped: another block was run.');
-    active = ui;
-    ui.out.hidden = false; ui.out.textContent = ''; ui.run.disabled = true; ui.stop.hidden = false;
-    ui.status.textContent = worker ? 'Running…' : 'Loading Python (first run takes a while)…';
-    if (!worker) {
-      var url = URL.createObjectURL(new Blob([WORKER], { type: 'text/javascript' }));
-      worker = new Worker(url, { type: 'module' });
-      worker.onerror = function () { kill('Could not load Python. Check your connection.'); };
-      worker.onmessage = function (e) {
-        if (!active) return;
-        if (e.data.started) active.status.textContent = 'Running…';
-        if (e.data.text !== undefined && active.out.textContent.length < 20000) active.out.textContent += e.data.text + '\n';
-        if (e.data.done) finish();
-      };
-    }
-    worker.postMessage(ui.code.value);
-  }
-
-  document.querySelectorAll('.codeblock code.language-python').forEach(function (source) {
-    var block = source.closest('.codeblock');
-    var open = el('button', 'Try it');
-    open.type = 'button';
-    block.querySelector('.btns').appendChild(open);
-    open.onclick = function () {
-      open.disabled = true;
-      var box = el('div', '', 'runner');
-      var ui = { code: el('textarea'), out: el('pre'), run: el('button', 'Run'), stop: el('button', 'Stop'), status: el('span') };
-      ui.code.value = source.textContent;
-      ui.code.rows = Math.min(24, Math.max(8, ui.code.value.split('\n').length + 1));
-      ui.code.spellcheck = false;
-      ui.code.setAttribute('aria-label', 'Python code (Ctrl+Enter runs it)');
-      ui.out.hidden = ui.stop.hidden = true;
-      ui.out.setAttribute('aria-live', 'polite');
-      ui.run.type = ui.stop.type = 'button';
-      ui.run.onclick = function () { start(ui); };
-      ui.stop.onclick = function () { kill('Stopped.'); };
-      ui.code.onkeydown = function (e) {
-        if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); if (!ui.run.disabled) start(ui); }
-      };
-      box.append(ui.code, ui.run, ui.stop, ui.status, ui.out);
-      block.after(box);
-      ui.code.focus();
-    };
-    if (document.body.textContent.indexOf('Python playground') > -1) open.click();
-  });
-})();
-
-/* Shell playground: just-bash (a bash simulator) in a web worker with an in-memory file system */
-(function () {
-  var script = document.currentScript;
-  if (!script) return;
-  var LIB = new URL('../static/shell/just-bash.js', script.src).href;
-  var WORKER = [
-    'import { Bash } from "' + LIB + '";',
-    'const shell = new Bash();',
-    'onmessage = async (e) => {',
-    '  try { const r = await shell.exec(e.data); postMessage(r.stdout + r.stderr + (r.exitCode ? "[exit " + r.exitCode + "]" : "")); }',
-    '  catch (err) { postMessage(String(err.message || err)); }',
-    '};'
-  ].join('\n');
-
-  function el(tag, text, cls) { var n = document.createElement(tag); n.textContent = text || ''; if (cls) n.className = cls; return n; }
-  var sel = '.codeblock code.language-bash, .codeblock code.language-sh, .codeblock code.language-shell, .codeblock code.language-zsh';
-  document.querySelectorAll(sel).forEach(function (source) {
-    var block = source.closest('.codeblock');
-    var zsh = source.classList.contains('language-zsh');
-    var open = el('button', zsh ? 'Try in bash' : 'Try it');
-    open.type = 'button';
-    block.querySelector('.btns').appendChild(open);
-    open.onclick = function () {
-      open.disabled = true;
-      var worker = null, timer = null;
-      var box = el('div', '', 'runner'), code = el('textarea'), out = el('pre');
-      var run = el('button', 'Run'), reset = el('button', 'Stop and reset'), note = el('span', 'Simulated bash. Files are temporary.' + (zsh ? ' zsh-only syntax may fail.' : ''));
-      code.value = source.textContent;
-      code.rows = Math.min(24, Math.max(6, code.value.split('\n').length + 1));
-      code.spellcheck = false;
-      code.setAttribute('aria-label', 'Shell commands (Ctrl+Enter runs them)');
-      out.hidden = true; out.setAttribute('aria-live', 'polite');
-      run.type = reset.type = 'button';
-      function stop(message) {
-        clearTimeout(timer);
-        if (worker) worker.terminate();
-        worker = null; run.disabled = false; out.hidden = false; out.textContent = message;
-      }
-      function start() {
-        if (run.disabled) return;
-        run.disabled = true; out.hidden = false; out.textContent = 'Running…';
-        if (!worker) {
-          var url = URL.createObjectURL(new Blob([WORKER], { type: 'text/javascript' }));
-          worker = new Worker(url, { type: 'module' });
-          worker.onerror = function () { stop('Could not load the shell.'); };
-          worker.onmessage = function (e) {
-            clearTimeout(timer); run.disabled = false;
-            out.textContent = e.data.slice(0, 20000) || '(finished, no output)';
-          };
-        }
-        timer = setTimeout(function () { stop('Stopped after 20 seconds. The shell was reset.'); }, 20000);
-        worker.postMessage(code.value);
-      }
-      run.onclick = start;
-      reset.onclick = function () { stop('Shell reset.'); };
-      code.onkeydown = function (e) { if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); start(); } };
-      box.append(code, run, reset, note, out);
-      block.after(box);
-    };
-    if (document.title.indexOf('Shell playground') > -1) open.click();
-  });
+  var cur = document.querySelector('.site-head nav a[aria-current]');
+  if (cur) cur.parentNode.scrollLeft += cur.getBoundingClientRect().left - cur.parentNode.getBoundingClientRect().left - 40;
 })();
 
 /* boot: settings popover, shortcuts dialog, keyboard shortcuts, comments theme sync */

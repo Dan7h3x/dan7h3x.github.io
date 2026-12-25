@@ -10,6 +10,5 @@
         <span class="t-k">return</span> n
     <span class="t-k">if</span> n <span class="t-k">in</span> memo:
         <span class="t-k">return</span> memo[n]
-    <span class="t-k">else</span>:
-        memo[n] = <span class="t-f">fib_memoized</span>(n - <span class="t-n">1</span>, memo) + <span class="t-f">fib_memoized</span>(n - <span class="t-n">2</span>, memo)
-        <span class="t-k">return</span> memo[n]</code></pre></div>]]></content:encoded></item></channel></rss>
+    memo[n] = <span class="t-f">fib_memoized</span>(n - <span class="t-n">1</span>, memo) + <span class="t-f">fib_memoized</span>(n - <span class="t-n">2</span>, memo)
+    <span class="t-k">return</span> memo[n]</code></pre></div>]]></content:encoded></item></channel></rss>
